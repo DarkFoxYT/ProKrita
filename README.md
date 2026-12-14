@@ -4,7 +4,9 @@ Drawing gestures for the normal freehand brush in desktop Krita 5.3.2.1.
 
 ## Desktop studio update
 
-Run `python tools/package-versions.py` to build the desktop ZIP. Import it from **Tools → Scripts → Import Python Plugin from File**. Copy the included `resources/brushes` and `resources/paintoppresets` into the matching folders in **Settings → Manage Resources → Open Resource Folder**, then restart Krita. The custom presets use the Krita 4 Default Resources bundle. The additional Clouds list uses the optional Angel Clouds bundle, installed separately.
+Download **[ProKrita-PC.zip](https://github.com/DarkFoxYT/ProKrita/releases/latest/download/ProKrita-PC.zip)**. Keep it zipped and choose **Tools → Scripts → Import Python Plugin from File**. Enable ProKrita and restart Krita. On first launch the plug-in installs missing brushes. Restart again when prompted. Keep the standard Krita 4 Default Resources bundle enabled. See [brush credits](resources/CREDITS.txt).
+
+To build the ZIP locally, run `python tools/package-versions.py`.
 
 - **Top left** — tap a favorite thumbnail to switch brushes or the arrow to collapse the strip. Open the star panel to favorite the current preset or set your startup brush. Ink-4 Pen Rough is the initial default.
 - **Painting** — choose a category for oils, glow, trees, water, rocks, mountains or sky. Use Light for palettes and metallic reflection bands. Pick colors from a reference image and export them as a GPL palette.

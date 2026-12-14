@@ -1,0 +1,9 @@
+Angel Clouds by Peter Mohrbacher
+http://www.angelarium.net
+Krita adaptation with help from @Artm4ker.
+Unmodified Angel Clouds bundle, shared under CC BY-SA as identified in its
+meta.xml (no version specified). https://creativecommons.org/licenses/by-sa/
+
+ProKrita presets use settings and brush resources from Krita 4 Default
+Resources, distributed with Krita. https://krita.org/
+Keep this standard bundle enabled for the original brush tips and presets.

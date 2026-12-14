@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def archive(destination, files):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as output:
+        # Krita discovers modules by looking for an explicit directory entry.
+        if any(name == "prokrita/__init__.py" for _, name in files):
+            output.writestr("prokrita/", b"")
         for source, name in sorted(files, key=lambda item: item[1]):
             output.write(source, name)
     with zipfile.ZipFile(destination) as output:
@@ -21,9 +24,9 @@ pc_files = [(path, str(path.relative_to(ROOT)).replace("\\", "/"))
             for path in (ROOT / "prokrita").glob("*.py")]
 pc_files += [(ROOT / name, name) for name in ("prokrita.desktop", "README.md", "README-Install.txt")]
 pc_files += [(path, path.name) for path in ROOT.glob("ProKrita-*.gif")]
-pc_files += [(path, path.relative_to(ROOT).as_posix())
-             for path in (ROOT / "resources").glob("*/*")
-             if path.suffix in {".kpp", ".gih", ".gbr"}]
+pc_files += [(path, "prokrita/" + path.relative_to(ROOT).as_posix())
+             for path in (ROOT / "resources").rglob("*")
+             if path.suffix in {".kpp", ".gih", ".gbr", ".bundle", ".txt"}]
 pc = archive(ROOT / "dist/pc/ProKrita-PC.zip", pc_files)
 android_root = ROOT / "android"
 source_files = [(android_root / name, name) for name in ("README.md", "LICENSE", "apply-port.py", "build-android.sh", "setup-linux.sh")]

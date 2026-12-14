@@ -140,6 +140,16 @@ class ColorDrag:
 
 class ProKrita(Extension):
     def setup(self):
+        from .install_resources import install_resources
+        from PyQt5.QtWidgets import QMessageBox
+        try:
+            if install_resources():
+                QTimer.singleShot(1500, lambda: QMessageBox.information(
+                    None, "ProKrita", "Brushes installed. Restart Krita once more to load them."))
+        except OSError as error:
+            message = str(error)
+            QTimer.singleShot(1500, lambda: QMessageBox.warning(
+                None, "ProKrita brush installation", message))
         self.fill_target = None
         self.repeat_target = None
         self.repeat_tool = None
