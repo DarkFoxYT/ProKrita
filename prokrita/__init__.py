@@ -203,6 +203,7 @@ class ProKrita(Extension):
                 self.swatch.show_shading(self.palette_visible)
         if not self.swatch:
             return
+        self.swatch.sync_favorites()
         if self.repeat_target and not self.repeat_valid():
             self.stop_repeat()
         if self.drop and self.drop.seed is not None:
@@ -788,8 +789,6 @@ class ProKrita(Extension):
                     with drop_settings(view, drag.target.active_layer(), seed, drag.value):
                         accepted = drop_on_canvas(canvas, destination, drag.color)
                     if accepted:
-                        if drag.seed is not None:
-                            K.writeSetting(GROUP,"threshold",str(drag.value))
                         self.offer_repeat(drag.target)
                 finally:
                     if erasing:
@@ -992,6 +991,16 @@ class ProKrita(Extension):
             event.accept()
             return self.edit_motion(event, obj)
         if typ in PRESS or is_double_tap:
+            if live(self.swatch) and obj is self.swatch.parentWidget():
+                main = obj.window()
+                if not hasattr(self.swatch, "panels"):
+                    self.swatch.panels = (main.findChild(QWidget, "prokrita_painter_panel"),
+                                          main.findChild(QWidget, "prokrita_record_panel"))
+                painter, recorder = self.swatch.panels
+                if live(painter) and painter.isVisible():
+                    painter.hide()
+                if live(recorder) and recorder.isVisible() and recorder.body.isVisible():
+                    recorder.hide()
             if self.drop and (typ == QEvent.TabletPress
                               or event.source() == Qt.MouseEventNotSynthesized):
                 self.cancel_drop()
@@ -1013,6 +1022,12 @@ class ProKrita(Extension):
                 if self.repeat_target and (obj is self.swatch.brush_button or obj.inherits("KoToolBoxButton")):
                     self.stop_repeat()
                 if obj is self.swatch.parentWidget() and event.button() == Qt.LeftButton and not event.modifiers():
+                    if self.fill_target is obj and selected(K.activeWindow(), FILL):
+                        self.fill_target = None
+                        K.action(BRUSH).trigger()
+                        self.start_drop(event, tap=True)
+                        event.accept()
+                        return True
                     if self.repeat_target:
                         eraser_tip = isinstance(event,QTabletEvent) and event.pointerType()==QTabletEvent.Eraser
                         if self.repeating and self.repeat_valid() and not eraser_tip:
@@ -1038,6 +1053,8 @@ class ProKrita(Extension):
         return False
 
     def createActions(self, window):
+        from .painter import register
+        register(window)
         action = window.createAction("prokrita_fill", "Fill Once", "tools/scripts/ProKrita")
         action.setShortcut("Ctrl+Alt+F")
 

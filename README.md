@@ -2,6 +2,16 @@
 
 Drawing gestures for the normal freehand brush in desktop Krita 5.3.2.1.
 
+## Desktop studio update
+
+Run `python tools/package-versions.py` to build the desktop ZIP. Import it from **Tools → Scripts → Import Python Plugin from File**. Copy the included `resources/brushes` and `resources/paintoppresets` into the matching folders in **Settings → Manage Resources → Open Resource Folder**, then restart Krita. The custom presets use the Krita 4 Default Resources bundle. The additional Clouds list uses the optional Angel Clouds bundle, installed separately.
+
+- **Top left** — tap a favorite thumbnail to switch brushes or the arrow to collapse the strip. Open the star panel to favorite the current preset or set your startup brush. Ink-4 Pen Rough is the initial default.
+- **Painting** — choose a category for oils, glow, trees, water, rocks, mountains or sky. Use Light for palettes and metallic reflection bands. Pick colors from a reference image and export them as a GPL palette.
+- **Layers and timelapse** — pin a layer for one-tap visibility. On Windows, install FFmpeg with libx264 on PATH before recording. Choose a folder with Record. Saved drawings can resume automatically by file path. Uncheck auto-record to disable it. Filtered timelapses include only checked, visible layers. Live window or area recording includes visible references and interface elements. Closing the panel keeps capture running. Stop with the recording controls.
+
+## Versions
+
 **Separate versions:** desktop plugin: `dist/pc/ProKrita-PC.zip`. Android ARM64 app: `dist/android/ProKrita-Android-arm64-v8a.apk`, the 17 November gap-closing, Quick menu and floating Layers build is ready; tablet installation is pending because no device is connected. The previous build was tested on Lenovo hardware. Native source and instructions: [android/README.md](android/README.md).
 
 Round gestures now prefer procedural circles when mild stretching or pen wobble makes the intent ambiguous. Recognition compares circle and oval errors in normalized coordinates and adapts its tolerance to local wobble. Clearly elongated loops remain ovals; circle edit handles keep both radii equal.
@@ -18,7 +28,7 @@ Round gestures now prefer procedural circles when mild stretching or pen wobble 
 
 ![Shading an apple on a clipped layer in Krita](ProKrita-Shading.gif)
 
-**Drop color.** Drag the round foreground swatch from the upper-right of the canvas into a region. Lift for a quick fill, or pause there for about a third of a second until the percentage appears. Keep holding and slide right to include more neighboring tones or left to include fewer. The crosshair stays at the original seed. Lift to commit one undoable fill. Krita remembers your last threshold. Escape or a release outside the canvas cancels the gesture.
+**Drop color.** Drag the round foreground swatch from the upper-right of the canvas into a region. Lift for a quick fill, or pause there for about a third of a second until the percentage appears. Keep holding and slide right to include more neighboring tones or left to include fewer. The crosshair stays at the original seed. Lift to commit one undoable fill. Each drop starts at the bucket tolerance. Sliding adjusts only the current fill. Escape or a release outside the canvas cancels the gesture.
 
 **Fill several regions.** After a drop, tap **Continue filling** at the top of the canvas. Tap each additional region to fill it with the current foreground color. You can change colors between taps or hold on a region and slide to adjust its threshold. Each fill has its own Undo. **Done filling** or **Esc** returns you to your tool. Starting a brush stroke while the initial invitation is showing dismisses it.
 

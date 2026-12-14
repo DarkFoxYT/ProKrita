@@ -3,8 +3,8 @@ from xml.etree import ElementTree
 
 from PyQt5 import sip
 from PyQt5.QtCore import (QByteArray, QDataStream, QEvent, QIODevice, QMimeData,
-                          QPoint, QPointF, QRectF, Qt, QTimer)
-from PyQt5.QtGui import QColor, QDragEnterEvent, QDropEvent, QPainter, QPen
+                          QPoint, QPointF, QRectF, Qt, QTimer, QSize)
+from PyQt5.QtGui import QIcon, QPixmap, QColor, QDragEnterEvent, QDropEvent, QPainter, QPen
 from PyQt5.QtWidgets import QActionGroup, QApplication, QComboBox, QMenu, QMdiArea, QToolButton, QWidget
 from krita import Krita
 
@@ -220,11 +220,40 @@ class ColorSwatch(QWidget):
             " border-radius: 16px; } QToolButton:hover { border-color: palette(highlight); }")
         self.brush_button.clicked.connect(self.choose_brush)
         self.brush_button.show()
+        self.panel_buttons = []
+        for key, title, icon, fallback in (
+                ("prokrita_painter", "Brushes and palettes", "palette", "★"),
+                ("prokrita_recorder", "Layers and timelapse", "media-record", "●")):
+            button = QToolButton(canvas)
+            button.setObjectName(key + "_button")
+            button.setAccessibleName(title)
+            button.setToolTip(title)
+            button.setFixedSize(38, 38)
+            button.setFocusPolicy(Qt.NoFocus)
+            button.setCursor(Qt.PointingHandCursor)
+            button.setStyleSheet(self.brush_button.styleSheet())
+            picture = K.icon(icon)
+            if picture.isNull():
+                button.setText(fallback)
+            else:
+                button.setIcon(picture)
+            button.clicked.connect(lambda _, name=key: K.action(name).trigger())
+            self.panel_buttons.append(button)
+            button.show()
+        self.extension = extension
+        self.favorite_keys = None
+        self.favorite_buttons = []
+        self.favorite_page = 0
+        self.collapsed = K.readSetting("ProKrita", "favoritesCollapsed", "false") == "true"
+        self.fold = self.quick_button("Favorites")
+        self.fold.clicked.connect(self.fold_favorites)
+        self.more = self.quick_button("Next page of favorites")
+        self.more.clicked.connect(self.next_favorites)
         self.smudge_button = SmudgeButton(canvas, extension.toggle_smudge)
         self.options_button = QToolButton(canvas)
         self.options_button.setObjectName("prokrita_options")
         self.options_button.setAccessibleName("Drawing options")
-        self.options_button.setText("⋯")
+        self.options_button.setText("â‹¯")
         self.options_button.setFixedSize(32,32)
         self.options_button.setCursor(Qt.PointingHandCursor)
         self.options_button.setFocusPolicy(Qt.NoFocus)
@@ -236,6 +265,10 @@ class ColorSwatch(QWidget):
         self.options_button.setPopupMode(QToolButton.InstantPopup)
         self.options_button.show()
         self.shading = ShadingPalette(canvas,extension.show_shading)
+        for label, key in (("Cloud Stamps", "prokrita_sky"), ("Glow Tools", "prokrita_glow"), ("Layers and Timelapse…", "prokrita_recorder"), ("Toggle pinned layer", "prokrita_toggle_pin"), ("Studio Tools", "prokrita_studio"), ("Brushes and palette", "prokrita_painter")):
+            action = K.action(key)
+            if action:
+                self.menu.addAction(action)
         self.shading_action = self.menu.addAction("Shading palette")
         self.shading_action.setCheckable(True)
         self.shading_action.triggered.connect(extension.show_shading)
@@ -347,8 +380,102 @@ class ColorSwatch(QWidget):
                     action.setChecked(combo is not None and combo.currentIndex()==smoothing_index)
             menu.aboutToShow.connect(refresh)
 
+    def quick_button(self, title):
+        button = QToolButton(self.parentWidget())
+        button.setFixedSize(40, 40)
+        button.setIconSize(QSize(34, 34))
+        button.setToolTip(title)
+        button.setAccessibleName(title)
+        button.setFocusPolicy(Qt.NoFocus)
+        button.setCursor(Qt.PointingHandCursor)
+        button.setStyleSheet(
+            "QToolButton {background:palette(window);border:2px solid palette(mid);border-radius:8px;}"
+            "QToolButton:hover {border-color:palette(highlight);}"
+            "QToolButton:checked {border:3px solid #53dec6;}")
+        return button
+
+    def fold_favorites(self):
+        self.collapsed = not self.collapsed
+        K.writeSetting("ProKrita", "favoritesCollapsed", str(self.collapsed).lower())
+        self.layout_favorites()
+
+    def next_favorites(self):
+        self.favorite_page += 1
+        self.layout_favorites()
+
+    def choose_favorite(self, panel, key):
+        if self.extension.smudge:
+            self.extension.finish_smudge(self.extension.smudge)
+        self.extension.stop_repeat()
+        panel.brush(key)
+        self.mark_favorite(panel.current_key())
+
+    def mark_favorite(self, current):
+        for button in self.favorite_buttons:
+            selected = button.property("presetKey") == current
+            if button.isChecked() != selected:
+                button.setChecked(selected)
+
+    def sync_favorites(self):
+        panel = self.window().findChild(QWidget, "prokrita_painter_panel") if self.favorite_keys is None else self.favorite_panel
+        if not panel:
+            return
+        keys = panel.favorites()
+        collapsed = K.readSetting("ProKrita", "favoritesCollapsed", "false") == "true"
+        if keys != self.favorite_keys:
+            self.favorite_panel = panel
+            self.favorite_keys = keys
+            self.favorite_page = 0
+            for button in self.favorite_buttons:
+                button.hide()
+                button.deleteLater()
+            self.favorite_buttons.clear()
+            if any(key not in panel.presets for key in keys):
+                panel.refresh_brushes()
+            for key in keys:
+                preset = panel.presets.get(key)
+                if preset is None:
+                    continue
+                button = self.quick_button(preset.name())
+                button.setIcon(QIcon(QPixmap.fromImage(preset.image())))
+                button.setProperty("presetKey", key)
+                button.setCheckable(True)
+                button.clicked.connect(lambda _, k=key: self.choose_favorite(panel, k))
+                self.favorite_buttons.append(button)
+            self.layout_favorites()
+        if collapsed != self.collapsed:
+            self.collapsed = collapsed
+            self.layout_favorites()
+        if not self.collapsed and self.favorite_buttons:
+            self.mark_favorite(panel.current_key())
+
+    def layout_favorites(self):
+        canvas = self.parentWidget()
+        top = self.panel_buttons[0].geometry().bottom() + 7
+        self.fold.move(12, top)
+        self.fold.setVisible(bool(self.favorite_buttons))
+        self.fold.setArrowType(Qt.DownArrow if self.collapsed else Qt.UpArrow)
+        self.fold.setToolTip("Show favorites" if self.collapsed else "Collapse favorites")
+        self.fold.setAccessibleName(self.fold.toolTip())
+        top += 45
+        slots = max(1, (canvas.height() - top - 4) // 45)
+        count = len(self.favorite_buttons)
+        capacity = max(1, slots - 1) if count > slots else slots
+        pages = max(1, (count + capacity - 1) // capacity)
+        self.favorite_page %= pages
+        start = self.favorite_page * capacity
+        for index, button in enumerate(self.favorite_buttons):
+            visible = not self.collapsed and start <= index < start + capacity
+            if visible:
+                button.move(12, top + (index - start)*45)
+            button.setVisible(visible)
+        self.more.setText(f"{self.favorite_page + 1}/{pages}")
+        self.more.move(57 if slots == 1 else 12, top if slots == 1 else top + capacity*45)
+        self.more.setVisible(not self.collapsed and pages > 1)
+
     def buttons(self):
-        return (self.brush_button, self.smudge_button, self.options_button, self.edit_button,
+        return (*self.panel_buttons, self.fold, self.more, *self.favorite_buttons,
+                self.brush_button, self.smudge_button, self.options_button, self.edit_button,
                 self.repeat_button, self.shading)
 
     def show_shading(self, visible):
@@ -438,6 +565,9 @@ class ColorSwatch(QWidget):
 
     def layout_controls(self):
         canvas = self.parentWidget()
+        for i, button in enumerate(self.panel_buttons):
+            button.move(12 + i*44, 12 if canvas.width() > 310 else 62)
+        self.layout_favorites()
         self.move(max(0, canvas.width() - self.width() - 12), 10)
         self.brush_button.move(max(0, self.x() - self.brush_button.width() - 4), 15)
         self.smudge_button.move(max(0, self.brush_button.x()-self.smudge_button.width()-4), 15)
@@ -481,7 +611,8 @@ class Guide(QWidget):
         self.editing = editing
         self.dragging = False
         self.shape = shape
-        self.color = view.foregroundColor().colorForCanvas(view.canvas())
+        foreground = view.foregroundColor()
+        self.color = foreground.colorForCanvas(view.canvas()) if foreground and view.canvas() else QColor(Qt.black)
         self.color.setAlphaF(min(1.0, max(0.0, self.color.alphaF() * view.paintingOpacity())))
         to_canvas, _ = transform.inverted()
         self.width = max(0.8, length(to_canvas.map(QPointF(view.brushSize(), 0)) - to_canvas.map(QPointF())))

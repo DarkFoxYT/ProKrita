@@ -30,7 +30,8 @@ def enabled(key, default):
 
 
 def threshold():
-    return number(GROUP, "threshold", number(FILL, "thresholdAmount", 8, 1, 100), 1, 100)
+    # Drag adjustments apply only to that fill. Start each gesture at the bucket tolerance.
+    return number(FILL, "thresholdAmount", 8, 1, 100)
 
 
 def reference():

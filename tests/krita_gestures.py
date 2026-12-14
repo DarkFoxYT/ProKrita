@@ -354,14 +354,13 @@ def run():
         wait(220)
         near(115,190,(232,70,104,255),2)
         near(180,190,(232,70,104,255),2)
-        assert int(app.readSetting("ProKrita","threshold","0"))==chosen
         assert app.readSetting(fill_group,"thresholdAmount","8")=="8"
         app.action("edit_undo").trigger()
         wait(180)
         near(115,190,(90,90,90,255),0)
         near(180,190,(147,147,147,255),0)
         seed,preview=hold_color(180,190)
-        assert preview.value==chosen
+        assert preview.value==initial
         low=seed-QPoint(155,0)
         gesture_at("move",low)
         until(lambda: preview.value<initial)
@@ -369,7 +368,7 @@ def run():
         wait(200)
         near(115,190,(90,90,90,255),0)
         near(180,190,(232,70,104,255),2)
-        log("anchored threshold preview grew and shrank, Escape, remembered value, one Undo; seed held across boundary",initial,chosen)
+        log("anchored threshold preview grew and shrank, Escape, reset to bucket tolerance, one Undo; seed held across boundary",initial,chosen)
         app.writeSetting("ProKrita","threshold","8")
         lineart=blank("Transparent ink")
         # Opaque ink with a one-pixel break and a half-transparent inner fringe.
